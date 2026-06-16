@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+    <title>Practice History</title>
+
+</head>
+
+<body>
+
+    <h1>Speech Therapy Practice History</h1>
+
+    <table border="1">
+
+        <tr>
+            <th>Target Word</th>
+            <th>Recognized Word</th>
+            <th>Score</th>
+            <th>Date</th>
+        </tr>
+
+        {% for record in records %}
+
+        <tr>
+
+            <td>{{ record[0] }}</td>
+
+            <td>{{ record[1] }}</td>
+
+            <td>{{ record[2] }}%</td>
+
+            <td>{{ record[3] }}</td>
+
+        </tr>
+
+        {% endfor %}
+
+    </table>
+
+    <br>
+
+    <a href="/">Back to Home</a>
+
+</body>
+
+</html>

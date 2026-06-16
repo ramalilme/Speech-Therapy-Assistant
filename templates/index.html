@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+    <title>Speech Therapy Assistant</title>
+</head>
+
+<body>
+
+    <h1>Speech Therapy Assistant</h1>
+
+    <p>
+         <a href="/history">
+              View Practice History
+        </a>
+    </p>
+
+    <form method="POST" enctype="multipart/form-data">
+
+        <label>Target Word</label>
+
+        <select name="target">
+            <option>Apple</option>
+            <option>Banana</option>
+            <option>Therapy</option>
+        </select>
+
+        <br><br>
+
+        <input type="file" name="audio" required>
+
+        <br><br>
+
+        <button type="submit">
+            Analyze
+        </button>
+
+    </form>
+
+    {% if result %}
+
+    <hr>
+
+    <h2>Results</h2>
+
+    <p>
+        <strong>Target Word:</strong>
+        {{ result.target }}
+    </p>
+
+    <p>
+        <strong>Recognized Word:</strong>
+        {{ result.spoken }}
+    </p>
+
+    <p>
+        <strong>Pronunciation Score:</strong>
+        {{ result.score }}%
+    </p>
+
+    <p>
+    <strong>Feedback:</strong>
+    {{ result.feedback }}
+    </p>
+
+    {% endif %}
+
+</body>
+
+</html>

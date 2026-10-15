@@ -55,7 +55,7 @@
     </p>
 
     <p>
-        <strong>Pronunciation Score:</strong>
+        <strong>Transcription Similarity:</strong>
         {{ result.score }}%
     </p>
 
@@ -64,7 +64,27 @@
     {{ result.feedback }}
     </p>
 
-    {% endif %}
+    {% if result.phoneme_feedback %}
+
+<p>
+    <strong>Phoneme Feedback:</strong>
+</p>
+
+<ul>
+
+    {% for item in result.phoneme_feedback %}
+
+    <li>{{ item }}</li>
+
+    {% endfor %}
+
+</ul>
+
+{% endif %}
+
+{% endif %}
+
+
 
 </body>
 

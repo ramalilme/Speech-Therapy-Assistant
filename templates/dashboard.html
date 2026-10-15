@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Progress Dashboard | Speech Therapy Assistant</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            color: #243047;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #64748b;
+        }
+
+        a {
+            color: #2563eb;
+            text-decoration: none;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .card, .panel {
+            background: white;
+            padding: 24px;
+            border-radius: 14px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+        }
+
+        .card h3 {
+            font-size: 14px;
+            color: #64748b;
+            font-weight: normal;
+            margin-top: 0;
+        }
+
+        .metric {
+            font-size: 30px;
+            font-weight: bold;
+            margin-bottom: 0;
+        }
+
+        .panel {
+            margin-bottom: 25px;
+        }
+
+        .panel h2 {
+            margin-top: 0;
+            font-size: 20px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 320px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #e8edf4;
+        }
+
+        th {
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .empty {
+            color: #64748b;
+            padding: 20px 0;
+        }
+
+        .notice {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 800px) {
+            .cards {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            body {
+                padding: 16px;
+            }
+        }
+
+        @media (max-width: 450px) {
+            .cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <header>
+        <div>
+            <h1>Progress Dashboard</h1>
+            <p class="subtitle">
+                Review your speech practice activity and transcription results.
+            </p>
+        </div>
+
+        <nav>
+            <a href="/">Practice</a> |
+            <a href="/history">Practice History</a>
+        </nav>
+    </header>
+
+    <section class="cards">
+
+        <div class="card">
+            <h3>Total Attempts</h3>
+            <p class="metric">{{ summary["total_attempts"] }}</p>
+        </div>
+
+        <div class="card">
+            <h3>Average Similarity</h3>
+            <p class="metric">
+                {{ summary["average_score"] or 0 }}%
+            </p>
+        </div>
+
+        <div class="card">
+            <h3>Best Similarity</h3>
+            <p class="metric">
+                {{ summary["best_score"] or 0 }}%
+            </p>
+        </div>
+
+        <div class="card">
+            <h3>Words Practised</h3>
+            <p class="metric">
+                {{ summary["words_practised"] }}
+            </p>
+        </div>
+
+    </section>
+
+    <section class="panel">
+        <h2>Performance Over Time</h2>
+
+        {% if chart_results %}
+            <div class="chart-container">
+                <canvas id="progressChart"></canvas>
+            </div>
+        {% else %}
+            <p class="empty">
+                Complete a practice session to see your progress.
+            </p>
+        {% endif %}
+    </section>
+
+    <section class="panel">
+        <h2>Performance by Word</h2>
+
+        {% if word_stats %}
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Target Word</th>
+                            <th>Attempts</th>
+                            <th>Average Similarity</th>
+                            <th>Best Similarity</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for word in word_stats %}
+                            <tr>
+                                <td>{{ word["target_word"] }}</td>
+                                <td>{{ word["attempts"] }}</td>
+                                <td>{{ word["average_score"] or 0 }}%</td>
+                                <td>{{ word["best_score"] or 0 }}%</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="empty">No practice records available yet.</p>
+        {% endif %}
+    </section>
+
+    <section class="panel">
+        <h2>Recent Practice Activity</h2>
+
+        {% if recent_results %}
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Target</th>
+                            <th>Recognized Text</th>
+                            <th>Similarity</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for record in recent_results %}
+                            <tr>
+                                <td>{{ record["date"] }}</td>
+                                <td>{{ record["target_word"] }}</td>
+                                <td>{{ record["recognized_word"] }}</td>
+                                <td>{{ record["score"] }}%</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="empty">No practice activity recorded yet.</p>
+        {% endif %}
+    </section>
+
+    <p class="notice">
+        Similarity scores measure text similarity between the target
+        and recognized transcription. They do not directly measure
+        acoustic pronunciation accuracy.
+    </p>
+
+</div>
+
+{% if chart_results %}
+<script>
+    const chartLabels = {{ chart_results | map(attribute="date") | list | tojson }};
+    const chartScores = {{ chart_results | map(attribute="score") | list | tojson }};
+
+    new Chart(document.getElementById("progressChart"), {
+        type: "line",
+
+        data: {
+            labels: chartLabels,
+
+            datasets: [{
+                label: "Transcription Similarity (%)",
+                data: chartScores,
+                borderWidth: 2,
+                tension: 0.25,
+                fill: false
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    min: 0,
+                    max: 100,
+                    title: {
+                        display: true,
+                        text: "Similarity (%)"
+                    }
+                },
+
+                x: {
+                    title: {
+                        display: true,
+                        text: "Practice Date"
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endif %}
+
+</body>
+</html>

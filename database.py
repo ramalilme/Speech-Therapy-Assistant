@@ -1,58 +1,94 @@
 import sqlite3
+from pathlib import Path
 
-conn = sqlite3.connect("speech.db")
+DATABASE_PATH = Path(__file__).resolve().parent / "speech.db"
 
-cursor = conn.cursor()
 
-cursor.execute("""
-CREATE TABLE IF NOT EXISTS results (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    target_word TEXT,
-    recognized_word TEXT,
-    score REAL,
-    date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-)
-""")
+def get_connection():
+    connection = sqlite3.connect(DATABASE_PATH)
+    connection.row_factory = sqlite3.Row
+    return connection
+
+
+def init_db():
+    with get_connection() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS results (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                target_word TEXT,
+                recognized_word TEXT,
+                score REAL,
+                date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
 
 def save_result(target, spoken, score):
+    with get_connection() as conn:
+        conn.execute("""
+            INSERT INTO results (
+                target_word,
+                recognized_word,
+                score
+            )
+            VALUES (?, ?, ?)
+        """, (target, spoken, score))
 
-    conn = sqlite3.connect("speech.db")
 
-    cursor = conn.cursor()
-
-def get_results():
-
-    conn = sqlite3.connect("speech.db")
-
-    cursor = conn.cursor()
-
-    cursor.execute("""
-        SELECT target_word,
-               recognized_word,
-               score,
-               date
+def get_results(limit=None):
+    query = """
+        SELECT target_word, recognized_word, score, date
         FROM results
-        ORDER BY date DESC
-    """)
+        ORDER BY date DESC, rowid DESC
+    """
 
-    results = cursor.fetchall()
+    params = ()
 
-    conn.close()
+    if limit is not None:
+        query += " LIMIT ?"
+        params = (int(limit),)
 
-    return results
-
-    cursor.execute("""
-        INSERT INTO results
-        (target_word, recognized_word, score)
-        VALUES (?, ?, ?)
-    """, (target, spoken, score))
+    with get_connection() as conn:
+        return conn.execute(query, params).fetchall()
 
 
+def get_dashboard_stats():
+    with get_connection() as conn:
+        summary = conn.execute("""
+            SELECT
+                COUNT(*) AS total_attempts,
+                ROUND(AVG(score), 2) AS average_score,
+                MAX(score) AS best_score,
+                COUNT(DISTINCT LOWER(target_word))
+                    AS words_practised
+            FROM results
+        """).fetchone()
 
-    conn.commit()
+        word_stats = conn.execute("""
+            SELECT
+                target_word,
+                COUNT(*) AS attempts,
+                ROUND(AVG(score), 2) AS average_score,
+                MAX(score) AS best_score
+            FROM results
+            GROUP BY LOWER(target_word)
+            ORDER BY target_word COLLATE NOCASE
+        """).fetchall()
 
-    conn.close()
+        recent_results = conn.execute("""
+            SELECT target_word, recognized_word, score, date
+            FROM results
+            ORDER BY date DESC, rowid DESC
+            LIMIT 10
+        """).fetchall()
 
-conn.commit()
+        chart_results = conn.execute("""
+            SELECT target_word, score, date
+            FROM results
+            ORDER BY date ASC, rowid ASC
+        """).fetchall()
 
-conn.close()
+    return summary, word_stats, recent_results, chart_results
+
+
+init_db()
